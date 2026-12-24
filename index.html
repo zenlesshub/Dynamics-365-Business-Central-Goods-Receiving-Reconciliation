@@ -4,64 +4,58 @@
 <title>Goods receipt review | BC Receiving Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f0f4f6;color:#133440;font:16px/1.5 system-ui}main{max-width:980px;margin:auto;padding:28px 5%}header{background:#10323e;color:white}h1{font-size:clamp(26px,5vw,39px);margin:8px 0}h2{font-size:20px;margin:0 0 14px}small{color:#a6e1d3;letter-spacing:.12em;font-weight:700}section,details{padding:22px;background:white;border-radius:12px;margin-bottom:18px;border:1px solid #dce6eb}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:14px;font-weight:600}input,select,textarea,button{font:inherit;padding:10px;border-radius:6px;border:1px solid #b7cbd2;width:100%;margin:5px 0}button{cursor:pointer;color:white;background:#006857;font-weight:600;border:none}button:disabled{background:#66777f;cursor:default}button.secondary{background:#e5edef;color:#234853;width:auto;padding:8px 13px;font-size:14px}strong{font-size:30px}#panel{background:#dbf4eb}#panel.warn{background:#ffefda;color:#773a06}summary{cursor:pointer}textarea{font:14px monospace}p{margin:8px 0 14px}li{overflow-wrap:anywhere}@media(max-width:620px){.grid{grid-template-columns:1fr}}
+
+main{padding:20px 3%}header h1{font-size:clamp(26px,4vw,34px);margin:3px 0}
+section,details{padding:18px 22px;margin-bottom:16px}h2{margin-bottom:10px}
+section,div,label,textarea,details{min-width:0;overflow-wrap:anywhere}
+#order,.buttons{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#order h2{margin:0}#baseline{font-size:14px;color:#45616a;margin-top:8px}
+progress{width:100%;height:10px;accent-color:#007965;margin-top:8px}
+#approval{display:flex;align-items:flex-start;gap:10px;margin:12px 0}
+#approve{width:18px;height:18px;margin:2px 0;accent-color:#006857;flex-shrink:0}
+button:hover:enabled{filter:brightness(.94)}
+#panel{transition:background .15s}#panel p{margin-bottom:8px}
+#log{padding:0;list-style:none;margin:0;font-size:14px;font-variant-numeric:tabular-nums}
+#log li{border-top:1px solid #dce6eb;padding:8px 0}
+#log b{display:inline-block;min-width:80px}
+.note{font-size:14px;color:#45616a;margin:6px 0}
+#error{color:#913108}#gap{line-height:1.3}
+[hidden]{display:none!important}
+@media(max-width:620px){main{padding:16px}.grid{gap:0}.grid .grid{grid-template-columns:1fr 1fr;gap:12px}section,details{padding:16px}input,select{font-size:16px}}
 </style>
-<header><main><small>BUSINESS CENTRAL  /  LOCAL SIMULATION</small><h1>Goods receipt review</h1>Check incoming stock against an open purchase order line.</main></header>
+<header><div style="max-width:980px;margin:auto;padding:20px 3%"><small>BUSINESS CENTRAL  /  LOCAL SIMULATION</small>
+<h1>Goods receipt review</h1>Check incoming stock against an open purchase order line.</div></header>
 <main>
-<section><h2 id="item"></h2><div id="baseline"></div></section>
+<section>
+<div id="order"><h2 id="item"></h2><b id="balance"></b></div>
+<progress id="progress" aria-label="Share of order received"></progress>
+<div id="baseline"></div>
+</section>
 <div class="grid">
 <section><h2>Incoming delivery</h2>
-<label>Delivery reference<input id="ref" value="GR-101"></label>
-<label>Scanned item<input id="sku" value="T48"></label>
-<div class="grid"><label>Count<input type="number" id="count" value="9"></label>
-<label>Unit<select id="unit"><option>CTN</option><option>PCS</option></select></label></div>
-<label>Approved pieces per carton<input id="pack" type="number" value="12"></label>
-<button class="secondary" id="reset">Reset demo</button></section>
-<div><section id="panel" aria-live="polite"><h2 id="status"></h2><strong id="gap"></strong><div id="math"></div><p id="message"></p><button id="confirm">Log matched receipt</button></section>
-<section><h2>Session log</h2><ol id="log"></ol>Only matched receipts can be logged. Reloading clears the session. No ERP records are changed.</section></div></div>
+<label>Delivery reference<input id="ref" value="GR-101" maxlength="60"></label>
+<label>Scanned item<input id="sku"></label>
+<div class="grid"><label>Count<input type="number" id="count" step="1" min="1"></label>
+<label>Unit<select id="unit"><option>PCS</option><option>CTN</option></select></label></div>
+<label id="packRow">Approved pieces per carton<input id="pack" type="number" min="1" step="1"></label>
+<p id="guide" class="note"></p>
+<div class="buttons"><button class="secondary" id="reset">Reset demo</button>
+<button class="secondary" id="carton">Carton example</button></div>
+</section>
+<div><section id="panel" aria-live="polite">
+<h2 id="status"></h2><strong id="gap"></strong><div id="math"></div><p id="message"></p>
+<label id="approval" hidden><input type="checkbox" id="approve">I checked the count and confirmed a split delivery.</label>
+<button id="confirm">Log matched receipt</button>
+<button id="next" hidden>Prepare balance</button></section>
+<section><h2>Session log</h2><ol id="log"></ol>
+<p class="note">No ERP records change. Reset, example selection, import or refresh clears this log.</p>
+<button class="secondary" id="save" hidden>Download log</button>
+</section></div></div>
 <details><summary>Test another Business Central v2.0 line (JSON)</summary>
-<p>Paste one synthetic purchaseOrderLine object. Use whole pieces only. Loading a line starts a new session.</p>
-<textarea id="json" rows="10" aria-label="Purchase line JSON"></textarea><button id="load">Load test line</button><div role="alert" id="error"></div></details>
+<p>Paste one demo purchaseOrderLine object. Use whole pieces only. Loading starts a new session.</p>
+<textarea id="json" rows="10" aria-label="Purchase line JSON"></textarea>
+<button id="load">Load test line</button><div role="alert" id="error"></div></details>
 </main>
 <script src="receiving.js"></script>
-<script>
-const el=id=>document.getElementById(id);
-const sample={id:'abde0000-0000-4000-8000-000000000042',lineType:'Item',lineObjectNumber:'T48',
-  unitOfMeasureCode:'PCS',quantity:144,receivedQuantity:24,receiveQuantity:0};
-let line, historyRows;
-function render(){
- const d={ref:el('ref').value,sku:el('sku').value.trim(),count:el('count').valueAsNumber,
-   unit:el('unit').value,pack:el('pack').valueAsNumber};
- el('pack').disabled=d.unit==='PCS';
- const r=review(line,d,historyRows);
- el('item').textContent='Purchase line  /  '+(line.lineObjectNumber||'Unknown item');
- el('baseline').textContent='Ordered '+line.quantity+'   •   Received '+line.receivedQuantity+'   •   Outstanding '+(line.quantity-line.receivedQuantity)+' PCS';
- el('status').textContent=r.status;
- el('gap').textContent=r.gap===undefined?'':(r.gap>0?'+':'')+r.gap+' PCS';
- el('math').textContent=r.units===undefined?'':'Delivered '+r.units+' less outstanding '+r.open;
- el('message').textContent=r.message;
- el('panel').className=r.status==='Matched'?'':'warn';
- el('confirm').disabled=r.status!=='Matched';
- return r;
-}
-function start(data){
- line={...data};historyRows=[];el('log').replaceChildren();
- el('sku').value=data.lineObjectNumber;el('json').value=JSON.stringify(data,null,2);el('error').textContent='';render();
-}
-document.querySelectorAll('input,select').forEach(e=>e.oninput=render);
-el('confirm').onclick=()=>{
- const r=render();if(r.status!=='Matched')return;
- historyRows.push(r);line.receivedQuantity+=r.units;
- const entry=document.createElement('li');entry.textContent=r.ref+' · '+r.units+' PCS confirmed';el('log').append(entry);render();
-};
-el('load').onclick=()=>{
- try{
- const v=JSON.parse(el('json').value);
- if(typeof v?.id!=='string'||!v.id.trim()||typeof v.lineObjectNumber!=='string'||!v.lineObjectNumber.trim()||
- v.lineType!=='Item'||v.unitOfMeasureCode!=='PCS'||![v.quantity,v.receivedQuantity].every(Number.isSafeInteger)||
- v.quantity<1||v.receivedQuantity<0||v.receivedQuantity>v.quantity) throw Error();
- start(v);
- }catch{el('error').textContent='Invalid item line. Check the ID, SKU, PCS unit and quantities.'}
-};
-el('reset').onclick=()=>{el('ref').value='GR-101';el('unit').value='CTN';el('count').value=9;el('pack').value=12;start(sample)};
-start(sample);
-</script></html>
+<script src="app.js"></script>
+</html>

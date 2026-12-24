@@ -1,49 +1,35 @@
-# Goods receipt checks | Dynamics 365 Business Central
+# Goods receiving in Dynamics 365 Business Central
 
-An independent business analysis case study for a fictional warehouse. Open **index.html** in a browser alongside receiving.js. No installation or sign-in required. This offline prototype uses synthetic data shaped like a Business Central v2.0 purchase order line. It has no connection to a tenant and cannot post receipts.
+**A warehouse receives 60 of 100 pieces. What should happen when another 40 arrive?**
 
-## Business question
+The second delivery fulfils the order. Comparing that delivery with the original 100 would flag a false shortage. This business systems case study tracks the remaining quantity on a purchase order line, checks delivery references and leaves a reviewable record of each decision.
 
-A warehouse orders 144 pieces. It has already received 24. If the next delivery contains 10 cartons, should the supervisor accept it? Comparing 10 with 144 mixes units and ignores the earlier receipt. At 12 pieces per carton the delivery accounts for exactly the 120 remaining pieces.
+[Download the demo](https://github.com/zenlesshub/Dynamics-365-Business-Central-Goods-Receiving-Reconciliation/archive/refs/heads/main.zip) · [Business analysis and UAT](docs/acceptance.md) · [Local ERP lab](docs/local-lab.md) · [Example session log](examples/split-receipt.json)
 
-**Assumed current process** — A receiver reads a delivery docket, converts cartons manually and passes the count to a supervisor. A short shipment can be mistaken for a counting error.
+![A first receipt of 60 leaves 40 outstanding. A second delivery of 40 matches the balance.](docs/receiving.png)
 
-**Proposed process**
+## Run the two-delivery example
 
-```mermaid
-flowchart TD
-    A[Receiver checks item and docket] --> B{Valid line, reference and units?}
-    B -->|No| C[Block and verify source data]
-    B -->|Yes| D[Convert cartons to pieces and compare with outstanding quantity]
-    D --> E{Variance}
-    E -->|Short| F[Recount and check backorder with purchasing]
-    E -->|Over| G[Hold excess and contact purchasing]
-    E -->|Zero| H[Supervisor confirms in local log]
+Extract the ZIP and open **index.html** in a browser. Keep the two JavaScript files alongside it. The example runs offline without a Business Central account.
+
+1. Check **GR-101** for 60 pieces. Tick the split delivery confirmation and select **Log partial receipt**. The order now has 40 outstanding.
+2. Choose **Prepare balance of 40 PCS**. Change the reference back to `GR-101` to test duplicate detection. Restore `GR-102` and try 41 pieces to see the over-delivery hold.
+3. Enter 40 and select **Log matched receipt**. The balance reaches zero. **Download log** exports the decisions and quantities as JSON.
+
+Select **Carton example** to compare 9, 10 and 11 cartons of 12 pieces against an order for 144 with 24 already received.
+
+## What was tested
+
+| Layer | Evidence | Boundary |
+|---|---|---|
+| Business Central 29.2 on Windows | Australian CRONUS demo, local service and web client checks, [installation issues and fixes](docs/local-lab.md) | Single-machine demonstration environment |
+| Data extraction | [Read-only PowerShell query](scripts/Read-CronusLine.ps1) for one CRONUS order line, checked against its outstanding quantity | Version-specific SQL mapping with a manual JSON hand-off |
+| Receiving decisions | [Rule tests](test.js), [browser scenarios](docs/acceptance.md) and [exported evidence](examples/split-receipt.json) | Simulated receipts in memory. No ERP posting or write-back |
+
+**Run the automated checks** with Node.js 20 or later from the project directory.
+
+```sh
+node --test test.js
 ```
 
-## Receiver walkthrough and proposed UAT
-
-Start with T48 and GR-101. Verify the SKU against the physical label and the pack size against an approved supplier record. Change the carton count to see the decision. Only exact matches enable confirmation. This is a proposed local control. A short delivery may be legitimate and needs a separate partial receipt decision.
-
-| Case | Action from default unless specified | Expected result |
-|---|---|---|
-| U01 | Leave 9 cartons of 12 | Review, −12 PCS, no confirmation |
-| U02 | Enter 11 cartons | Review, +12 PCS, hold excess |
-| U03 | Clear the pack size | Blocked, verify conversion |
-| U04 | Change SKU to T49 | Blocked, item mismatch |
-| U05 | Switch to PCS and enter 120 | Matched, pack size ignored |
-| U06 | Enter 10 cartons and confirm once | One log entry, zero outstanding, same reference blocked |
-| U07 | After U06 change reference to GR-102 | Blocked, line fully received |
-
-Run **node --test test.js** with Node.js 20+ for automated rule checks. The table is a manual acceptance plan. Business sign-off is pending.
-
-## Interface mapping and limits
-
-Use the JSON panel to load one synthetic line. The [Microsoft resource definition](https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_purchaseorderline) and [GET example](https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/api/dynamics_purchaseorderline_get) inform the mapping.
-
-- id identifies the line. lineType must be Item. lineObjectNumber supplies the expected SKU. unitOfMeasureCode must be PCS.
-- Outstanding = quantity − receivedQuantity. The separate receiveQuantity field is excluded because it does not represent prior receipts.
-- Docket reference, physical count and pack size are local inputs. Variance = delivered pieces − outstanding pieces. Only positive whole counts are supported.
-- Duplicate detection uses line ID and a trimmed, upper-case docket reference within one session. Reloading, resetting or importing clears history. The supervisor role is simulated.
-
-Before a pilot, ask purchasing who owns pack conversions and tolerance rules. Ask warehouse supervisors how split deliveries are approved. Validate the mapping in an authorised sandbox, refresh quantities before confirmation and enforce permissions and duplicate checks server-side. Keep credentials and real order data out of this repository.
+The public example uses synthetic data. The [Business Central v2.0 purchase order line](https://learn.microsoft.com/en-us/dynamics365/business-central/dev-itpro/api-reference/v2.0/resources/dynamics_purchaseorderline) informs the field names. No live API connection, production rollout or stakeholder sign-off is claimed.

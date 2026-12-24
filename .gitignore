@@ -1,0 +1,11 @@
+# Private extracts, session logs and local tools
+.local/
+*.local.json
+receipt-session*.json
+*.bak
+*.bacpac
+*.mdf
+*.ldf
+*.log
+.env*
+node_modules/

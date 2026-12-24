@@ -1,0 +1,31 @@
+{
+  "simulation": true,
+  "item": "DEMO-01",
+  "ordered": 100,
+  "previouslyReceived": 0,
+  "deliveries": [
+    {
+      "id": "5d96a148-5292-4dca-b4d4-79c6e5020ba3",
+      "ref": "GR-101",
+      "units": 60,
+      "count": 60,
+      "unit": "PCS",
+      "piecesPerUnit": 1,
+      "decision": "Partial",
+      "before": 100,
+      "after": 40
+    },
+    {
+      "id": "5d96a148-5292-4dca-b4d4-79c6e5020ba3",
+      "ref": "GR-102",
+      "units": 40,
+      "count": 40,
+      "unit": "PCS",
+      "piecesPerUnit": 1,
+      "decision": "Matched",
+      "before": 40,
+      "after": 0
+    }
+  ],
+  "outstanding": 0
+}
